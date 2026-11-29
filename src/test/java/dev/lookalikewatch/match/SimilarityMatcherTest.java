@@ -68,7 +68,7 @@ class SimilarityMatcherTest {
                 "");
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "[{index}] \"{0}\"")
     @MethodSource("notLookalikes")
     void ignores(String hostname) {
         assertThat(matcher.match(hostname, ACME_DENTAL)).isEmpty();
