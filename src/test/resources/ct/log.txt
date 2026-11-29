@@ -1,0 +1,6 @@
+Let's Encrypt Sycamore2027h1
+jspHC6zeavOiBrCkeoS3Rv4fxr+VPiXmm07kAkjzxug=
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWrGdYyZYB7teCS4K/oKIsbV0yVBSgjlOwO22OOCoA6Y252QhFzC8Wg7oVXVKqfkWaSaM/n+3pfCBf4BAkpdx8g==
+https://log.sycamore.ct.letsencrypt.org/2027h1/
+https://mon.sycamore.ct.letsencrypt.org/2027h1/
+5960907
