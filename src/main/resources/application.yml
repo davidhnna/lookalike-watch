@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: lookalike-watch
+  main:
+    banner-mode: off
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lookalike
+    username: lookalike
+    password: lookalike
+  config:
+    # Brand definitions live outside the jar so each deployment brings its own.
+    import: optional:file:./config/brands.yml
+
+lookalike:
+  dns:
+    resolver: 1.1.1.1
+    port: 53
+    qps: 10
+    timeout: 3s
+    # Spring cron: second minute hour day month weekday. Daily at 06:00 container time.
+    cron: "0 0 6 * * *"
+    run-on-startup: true
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level %logger{0} - %msg%n"
