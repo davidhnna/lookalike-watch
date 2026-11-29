@@ -28,3 +28,54 @@ jobs:
         with:
           name: test-reports
           path: build/reports/tests/test
+
+  # End-to-end: `docker compose up` must generate permutations, DNS-check them, and log dry-run alerts.
+  # Uses a brand with well-known existing lookalikes so alerts are guaranteed.
+  compose-e2e:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Demo brand with known lookalikes
+        run: |
+          cat > config/brands.yml <<'EOF'
+          lookalike:
+            brands:
+              - name: Wikipedia (CI demo)
+                primary-domain: wikipedia.org
+                allowlisted-domains: []
+          EOF
+      - name: Start stack
+        run: docker compose up -d --build
+      - name: Wait for first DNS check
+        run: |
+          for i in $(seq 1 90); do
+            if docker compose logs app | grep -q "DNS check finished"; then break; fi
+            if [ "$(docker compose ps -q app | xargs docker inspect -f '{{.State.Running}}')" != "true" ]; then
+              echo "app container exited"; break
+            fi
+            sleep 5
+          done
+          docker compose logs app | grep -E "Brand '|DNS check|DRY-RUN ALERT" | head -40
+          docker compose logs app | grep -q "DNS check finished"
+          docker compose logs app | grep -q "DRY-RUN ALERT"
+      - name: Restart must not re-alert
+        run: |
+          docker compose restart app
+          for i in $(seq 1 90); do
+            [ "$(docker compose logs app | grep -c 'DNS check finished')" -ge 2 ] && break
+            sleep 5
+          done
+          runs=$(docker compose logs app | grep "DNS check finished")
+          echo "$runs"
+          first=$(echo "$runs" | sed -n 1p | grep -oE '[0-9]+ new alerts' | grep -oE '^[0-9]+')
+          second=$(echo "$runs" | sed -n 2p | grep -oE '[0-9]+ new alerts' | grep -oE '^[0-9]+')
+          # Only lookalikes that were inconclusive (timeouts) on run 1 may alert on run 2.
+          test -n "$second" && test "$second" -lt "$first"
+      - name: App logs on failure
+        if: failure()
+        run: docker compose logs app | tail -200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

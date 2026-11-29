@@ -1,0 +1,10 @@
+# Brands to protect. Mounted into the container at /app/config/brands.yml.
+# primary-domain must be the registrable domain (example.ca, example.co.uk).
+# allowlisted-domains: the client's own other domains; never alerted on.
+# keywords: distinctive brand words used by the CT matcher (milestone 3+).
+lookalike:
+  brands:
+    - name: Acme Dental (demo)
+      primary-domain: acmedental.ca
+      keywords: [acmedental]
+      allowlisted-domains: []
