@@ -78,9 +78,9 @@ public class CtMatchRecorder {
         Observation observation = new Observation(candidate.id(), clock.instant(), DnsStatus.NOT_CHECKED,
                 false, false, false, List.of(), true, entry.issuer(), entry.notBefore());
         observations.insert(observation);
-        boolean alerted = alerts.raise(candidate, observation, AlertReason.CT_CERTIFICATE, severity(match));
-        log.info("CT match: {} for {} ({}) in {} #{}{}", match.domain(), brand.primaryDomain(), match.reason(),
-                entry.source(), entry.index(), alerted ? " [alerted]" : "");
+        AlertService.Outcome outcome = alerts.raise(candidate, observation, AlertReason.CT_CERTIFICATE, severity(match));
+        log.info("CT match: {} for {} ({}) in {} #{} [alert {}]", match.domain(), brand.primaryDomain(), match.reason(),
+                entry.source(), entry.index(), outcome);
     }
 
     /** A certificate means the lookalike is live with HTTPS; a visually identical one is the worst case. */
