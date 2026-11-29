@@ -41,6 +41,24 @@ public class CandidateRepository {
         return Arrays.stream(counts).flatMapToInt(Arrays::stream).filter(n -> n > 0).sum();
     }
 
+    /**
+     * Records a lookalike seen in Certificate Transparency and returns it. A domain already known
+     * (e.g. as a permutation) keeps its original source and method.
+     */
+    public Candidate upsertCtSighting(long brandId, String domain, String unicodeDomain, String method, String detail) {
+        Long id = jdbc.queryForObject("""
+                INSERT INTO candidates (brand_id, domain, unicode_domain, generation_method, detail, source)
+                VALUES (?, ?, ?, ?, ?, 'CT_LOG')
+                ON CONFLICT (brand_id, domain) DO UPDATE SET domain = EXCLUDED.domain
+                RETURNING id
+                """, Long.class, brandId, domain, unicodeDomain, method, detail);
+        return findById(id).orElseThrow();
+    }
+
+    public java.util.Optional<Candidate> findById(long id) {
+        return jdbc.query(SELECT + " WHERE c.id = ?", CandidateRepository::map, id).stream().findFirst();
+    }
+
     public List<Candidate> findAll() {
         return jdbc.query(SELECT + " ORDER BY c.id", CandidateRepository::map);
     }
