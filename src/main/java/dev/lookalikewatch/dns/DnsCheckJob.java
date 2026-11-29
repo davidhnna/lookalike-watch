@@ -72,7 +72,6 @@ public class DnsCheckJob {
             try {
                 Optional<Observation> previous = observations.latestConclusive(c.id());
                 Observation current = probe.probe(c.id(), c.domain());
-                observations.insert(current);
                 checked++;
                 if (current.isResolving()) {
                     resolving++;
@@ -80,10 +79,21 @@ public class DnsCheckJob {
                 if (!current.status().isConclusive()) {
                     inconclusive++;
                 }
+                boolean deliveryFailed = false;
                 for (ChangeDetector.Detection d : ChangeDetector.detect(previous, current)) {
-                    if (alerts.raise(c, current, d.reason(), d.severity())) {
-                        raised++;
+                    switch (alerts.raise(c, current, d.reason(), d.severity())) {
+                        case SENT -> raised++;
+                        case FAILED -> deliveryFailed = true;
+                        case DUPLICATE -> { }
                     }
+                }
+                // Alerts are derived from the transition previous -> current. If any delivery failed,
+                // leave `previous` as the latest observation so the next run sees the same transition
+                // and retries; alerts that did go out are deduped by the alerts table.
+                if (deliveryFailed) {
+                    log.warn("Not recording observation for {} so the failed alert is retried next run", c.domain());
+                } else {
+                    observations.insert(current);
                 }
             } catch (RuntimeException e) {
                 log.warn("DNS check failed for {}: {}", c.domain(), e.toString());

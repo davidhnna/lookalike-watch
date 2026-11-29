@@ -10,6 +10,19 @@ import org.springframework.stereotype.Service;
 @Service
 public class AlertService {
 
+    /** What happened to one alert. */
+    public enum Outcome {
+        /** Newly recorded and delivered. */
+        SENT,
+        /** Already delivered earlier on this channel; nothing sent. */
+        DUPLICATE,
+        /**
+         * Delivery failed and the record was released. The caller must make sure the condition is
+         * detected again (e.g. by not persisting the observation that triggered it).
+         */
+        FAILED
+    }
+
     private static final Logger log = LoggerFactory.getLogger(AlertService.class);
 
     private final AlertRepository repository;
@@ -20,8 +33,7 @@ public class AlertService {
         this.sender = sender;
     }
 
-    /** @return true when a new alert was delivered, false when deduped or delivery failed */
-    public boolean raise(Candidate candidate, Observation observation, AlertReason reason, Severity severity) {
+    public Outcome raise(Candidate candidate, Observation observation, AlertReason reason, Severity severity) {
         Alert alert = new Alert(candidate.brandName(), candidate.brandPrimaryDomain(), candidate.domain(),
                 candidate.unicodeDomain(), severity, reason, candidate.detail(),
                 observation.hasA(), observation.hasMx(), observation.resolvedIps(),
@@ -29,16 +41,16 @@ public class AlertService {
 
         var claimed = repository.tryRecord(candidate.id(), severity, reason, sender.channel(), alert.summary());
         if (claimed.isEmpty()) {
-            return false;
+            return Outcome.DUPLICATE;
         }
         try {
             sender.send(alert);
-            return true;
+            return Outcome.SENT;
         } catch (RuntimeException e) {
             repository.delete(claimed.get());
-            log.warn("Alert delivery via {} failed for {} ({}); will retry next run: {}",
+            log.warn("Alert delivery via {} failed for {} ({}): {}",
                     sender.channel(), candidate.domain(), reason, e.toString());
-            return false;
+            return Outcome.FAILED;
         }
     }
 }
