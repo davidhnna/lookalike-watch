@@ -44,6 +44,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Live CT test
         run: ./gradlew liveTest --no-daemon
+      - name: Print CT fixtures (temporary, for checking them in)
+        run: |
+          cd build/ct-fixtures
+          tar czf - checkpoint log.txt tile.bin | base64 -w 120 | sed 's/^/FIXTURE:/'
       - name: Upload CT fixtures
         if: always()
         uses: actions/upload-artifact@v4
