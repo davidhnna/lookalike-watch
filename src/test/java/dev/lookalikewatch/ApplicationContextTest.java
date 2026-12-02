@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 /** Boots the full app against Postgres with one brand and no live DNS. */
 @SpringBootTest(properties = {
         "lookalike.dns.run-on-startup=false",
+        "lookalike.ct.enabled=false",
         "lookalike.brands[0].name=Context Test",
         "lookalike.brands[0].primary-domain=contexttest.ca",
         "lookalike.brands[0].allowlisted-domains[0]=contexttest.com"

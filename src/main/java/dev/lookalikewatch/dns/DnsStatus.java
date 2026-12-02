@@ -6,7 +6,9 @@ public enum DnsStatus {
     NXDOMAIN,
     SERVFAIL,
     TIMEOUT,
-    ERROR;
+    ERROR,
+    /** Observation came from a CT sighting; DNS was not queried. */
+    NOT_CHECKED;
 
     /** NOERROR and NXDOMAIN say something about the domain; the rest only say the lookup failed. */
     public boolean isConclusive() {
