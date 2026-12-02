@@ -20,6 +20,15 @@ lookalike:
     # Spring cron: second minute hour day month weekday. Daily at 06:00 container time.
     cron: "0 0 6 * * *"
     run-on-startup: true
+  ct:
+    enabled: true
+    operator: "Let's Encrypt"
+    log-count: 1
+    expiry-lookahead: 90d
+    poll-interval: 10s
+  discord:
+    # Secret: comes from the environment (.env), never from this file.
+    webhook-url: ${DISCORD_WEBHOOK_URL:}
 
 logging:
   pattern:
